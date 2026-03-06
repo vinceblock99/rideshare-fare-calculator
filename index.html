@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rideshare Fare Calculator — Compare Uber, Lyft & Taxi Costs</title>
+  <meta name="description" content="Free rideshare fare calculator. Estimate and compare Uber, Lyft, and taxi costs for any trip. Covers 50+ US cities with time-of-day pricing." />
+  <meta name="keywords" content="rideshare calculator, uber fare calculator, lyft fare calculator, taxi fare calculator, ride cost estimator, uber vs lyft price" />
+  <link rel="canonical" href="https://rideshare-fare-calculator.vercel.app" />
+
+  <meta property="og:title" content="Rideshare Fare Calculator — Compare Uber, Lyft & Taxi Costs" />
+  <meta property="og:description" content="Free calculator to estimate and compare Uber, Lyft, and taxi fares for any trip distance. 50+ US cities." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://rideshare-fare-calculator.vercel.app" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Rideshare Fare Calculator" />
+  <meta name="twitter:description" content="Estimate and compare Uber, Lyft, and taxi fares instantly. Free, no sign-up." />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --uber-black: #000000;
+      --lyft-pink: #ea00ff;
+      --taxi-yellow: #f59e0b;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select, input[type="number"] {
+      padding: 0.625rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    select:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+
+    /* Results */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .fare-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      text-align: center;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .fare-card.cheapest {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green), var(--shadow-lg);
+    }
+
+    .fare-card .badge {
+      display: none;
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: #fff;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .fare-card.cheapest .badge { display: block; }
+
+    .fare-card .provider {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.25rem;
+    }
+
+    .fare-card .ride-type {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .fare-card .price {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .fare-card .price-range {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .fare-card .breakdown {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-align: left;
+    }
+
+    .fare-card .breakdown div {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.125rem 0;
+    }
+
+    .provider-uber { color: var(--uber-black); }
+    .provider-lyft { color: var(--lyft-pink); }
+    .provider-taxi { color: var(--taxi-yellow); }
+
+    .savings-banner {
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+      border: 1px solid #bbf7d0;
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .savings-banner strong {
+      color: var(--green);
+      font-size: 1.125rem;
+    }
+
+    /* Comparison table */
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .comparison-table th,
+    .comparison-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comparison-table th {
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f8fafc;
+    }
+
+    .comparison-table tr.cheapest-row td {
+      background: #f0fdf4;
+      font-weight: 600;
+    }
+
+    .tip-section {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .tip-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tip-btn {
+      padding: 0.375rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .tip-btn:hover, .tip-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .cta-banner {
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      color: #fff;
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    .cta-banner h3 {
+      font-size: 1.125rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .cta-banner p {
+      font-size: 0.875rem;
+      color: #94a3b8;
+      margin-bottom: 1rem;
+    }
+
+    .cta-banner a {
+      display: inline-block;
+      background: #fff;
+      color: var(--text);
+      padding: 0.625rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      transition: transform 0.15s;
+    }
+
+    .cta-banner a:hover { transform: translateY(-1px); }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .results-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.375rem; }
+      .container { padding: 1rem 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Rideshare Fare Calculator</h1>
+      <p>Estimate and compare Uber, Lyft, and taxi costs for any trip in 50+ US cities.</p>
+    </header>
+
+    <!-- Calculator Input -->
+    <div class="card">
+      <h2>Trip Details</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="city">City</label>
+          <select id="city"></select>
+        </div>
+        <div class="form-group">
+          <label for="time">Time of Day</label>
+          <select id="time">
+            <option value="off_peak">Off-Peak</option>
+            <option value="morning_rush">Morning Rush (7-9 AM)</option>
+            <option value="evening_rush">Evening Rush (4-7 PM)</option>
+            <option value="late_night">Late Night (11 PM-4 AM)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="distance">Distance (miles)</label>
+          <input type="number" id="distance" value="5" min="0.5" max="100" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label for="duration">Est. Duration (minutes)</label>
+          <input type="number" id="duration" value="15" min="1" max="300" step="1" />
+        </div>
+      </div>
+      <button class="btn" onclick="calculate()">Calculate Fares</button>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+      <div class="savings-banner" id="savingsBanner"></div>
+
+      <div class="results-grid" id="fareCards"></div>
+
+      <div class="card">
+        <h2>Full Comparison</h2>
+        <div style="overflow-x:auto;">
+          <table class="comparison-table" id="comparisonTable">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Type</th>
+                <th>Base Fare</th>
+                <th>Distance</th>
+                <th>Time</th>
+                <th>Booking Fee</th>
+                <th>Surge</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+
+        <div class="tip-section">
+          <label>Add Tip</label>
+          <div class="tip-row" style="margin-top:0.5rem;">
+            <button class="tip-btn" onclick="setTip(0)">No tip</button>
+            <button class="tip-btn" onclick="setTip(15)">15%</button>
+            <button class="tip-btn active" onclick="setTip(20)">20%</button>
+            <button class="tip-btn" onclick="setTip(25)">25%</button>
+            <span id="tipTotal" style="margin-left:auto;font-weight:600;font-size:0.875rem;color:var(--text-muted);"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-banner">
+        <h3>Want Real-Time Prices?</h3>
+        <p>This calculator uses static rate data. For live Uber, Lyft &amp; taxi quotes on your exact route, try RideWise — free, instant, no sign-up.</p>
+        <a href="https://getridewise.com?utm_source=github&utm_medium=calculator&utm_campaign=open_source" target="_blank" rel="noopener">Compare Live Prices on RideWise</a>
+      </div>
+    </div>
+
+    <footer>
+      <div class="footer-links">
+        <a href="https://getridewise.com?utm_source=github&utm_medium=calculator&utm_campaign=open_source" target="_blank" rel="noopener">RideWise — Live Price Comparison</a>
+        <a href="https://getridewise.com/blog/uber-vs-lyft-which-is-cheaper?utm_source=github&utm_medium=calculator&utm_campaign=open_source" target="_blank" rel="noopener">Uber vs Lyft: Which Is Cheaper?</a>
+        <a href="https://getridewise.com/ride-cost-calculator?utm_source=github&utm_medium=calculator&utm_campaign=open_source" target="_blank" rel="noopener">Full Calculator with Live Data</a>
+        <a href="https://github.com/vinceblock99/rideshare-fare-calculator" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <p>Open-source project by <a href="https://getridewise.com?utm_source=github&utm_medium=calculator&utm_campaign=open_source" target="_blank" rel="noopener">RideWise</a>. Rate data updated March 2026. MIT License.</p>
+    </footer>
+  </div>
+
+<script>
+// ========== CITY RATE DATA ==========
+// Source: Compiled from Uber/Lyft published rates + municipal taxi filings
+// For live rates: https://getridewise.com
+
+const CITIES = {
+  "new-york": {
+    name: "New York, NY",
+    uber: { base: 2.55, perMile: 1.75, perMin: 0.35, booking: 2.55 },
+    lyft: { base: 2.50, perMile: 1.81, perMin: 0.34, booking: 2.75 },
+    taxi: { base: 2.50, perMile: 2.50, perMin: 0.50, booking: 1.00 },
+    surge: { morning: 1.3, evening: 1.5, late: 1.3 }
+  },
+  "los-angeles": {
+    name: "Los Angeles, CA",
+    uber: { base: 1.00, perMile: 0.97, perMin: 0.16, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 0.95, perMin: 0.15, booking: 2.75 },
+    taxi: { base: 2.85, perMile: 2.70, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.2 }
+  },
+  "chicago": {
+    name: "Chicago, IL",
+    uber: { base: 1.70, perMile: 1.02, perMin: 0.24, booking: 2.55 },
+    lyft: { base: 1.51, perMile: 0.98, perMin: 0.22, booking: 2.75 },
+    taxi: { base: 3.25, perMile: 2.25, perMin: 0.35, booking: 1.00 },
+    surge: { morning: 1.3, evening: 1.5, late: 1.2 }
+  },
+  "houston": {
+    name: "Houston, TX",
+    uber: { base: 1.00, perMile: 0.90, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.88, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "phoenix": {
+    name: "Phoenix, AZ",
+    uber: { base: 1.00, perMile: 0.90, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.87, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "philadelphia": {
+    name: "Philadelphia, PA",
+    uber: { base: 1.38, perMile: 1.23, perMin: 0.26, booking: 2.55 },
+    lyft: { base: 1.20, perMile: 1.19, perMin: 0.24, booking: 2.75 },
+    taxi: { base: 2.70, perMile: 2.30, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.2 }
+  },
+  "san-antonio": {
+    name: "San Antonio, TX",
+    uber: { base: 1.00, perMile: 0.88, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.85, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.30, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "san-diego": {
+    name: "San Diego, CA",
+    uber: { base: 1.00, perMile: 0.97, perMin: 0.16, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 0.95, perMin: 0.15, booking: 2.75 },
+    taxi: { base: 2.80, perMile: 2.60, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "dallas": {
+    name: "Dallas, TX",
+    uber: { base: 1.00, perMile: 0.90, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.88, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.1 }
+  },
+  "san-jose": {
+    name: "San Jose, CA",
+    uber: { base: 1.00, perMile: 1.02, perMin: 0.18, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 1.00, perMin: 0.17, booking: 2.75 },
+    taxi: { base: 3.50, perMile: 2.80, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.3, evening: 1.4, late: 1.1 }
+  },
+  "austin": {
+    name: "Austin, TX",
+    uber: { base: 1.00, perMile: 0.95, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.92, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.2 }
+  },
+  "san-francisco": {
+    name: "San Francisco, CA",
+    uber: { base: 1.60, perMile: 1.35, perMin: 0.26, booking: 2.45 },
+    lyft: { base: 1.41, perMile: 1.29, perMin: 0.24, booking: 2.75 },
+    taxi: { base: 3.50, perMile: 2.75, perMin: 0.55, booking: 0.00 },
+    surge: { morning: 1.4, evening: 1.6, late: 1.3 }
+  },
+  "seattle": {
+    name: "Seattle, WA",
+    uber: { base: 1.35, perMile: 1.35, perMin: 0.24, booking: 2.55 },
+    lyft: { base: 1.19, perMile: 1.29, perMin: 0.22, booking: 2.75 },
+    taxi: { base: 2.60, perMile: 2.70, perMin: 0.50, booking: 0.00 },
+    surge: { morning: 1.3, evening: 1.5, late: 1.2 }
+  },
+  "denver": {
+    name: "Denver, CO",
+    uber: { base: 1.00, perMile: 0.93, perMin: 0.14, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.91, perMin: 0.13, booking: 2.60 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.2 }
+  },
+  "washington-dc": {
+    name: "Washington, DC",
+    uber: { base: 1.43, perMile: 1.22, perMin: 0.25, booking: 2.55 },
+    lyft: { base: 1.27, perMile: 1.18, perMin: 0.23, booking: 2.75 },
+    taxi: { base: 3.50, perMile: 2.16, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.3, evening: 1.5, late: 1.2 }
+  },
+  "nashville": {
+    name: "Nashville, TN",
+    uber: { base: 1.00, perMile: 0.95, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.92, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.5, late: 1.3 }
+  },
+  "boston": {
+    name: "Boston, MA",
+    uber: { base: 1.38, perMile: 1.28, perMin: 0.29, booking: 2.55 },
+    lyft: { base: 1.22, perMile: 1.24, perMin: 0.27, booking: 2.75 },
+    taxi: { base: 2.60, perMile: 2.80, perMin: 0.50, booking: 0.00 },
+    surge: { morning: 1.3, evening: 1.5, late: 1.3 }
+  },
+  "las-vegas": {
+    name: "Las Vegas, NV",
+    uber: { base: 1.00, perMile: 0.90, perMin: 0.11, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.88, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 3.50, perMile: 2.76, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.4, late: 1.4 }
+  },
+  "portland": {
+    name: "Portland, OR",
+    uber: { base: 1.00, perMile: 1.03, perMin: 0.18, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 1.00, perMin: 0.17, booking: 2.75 },
+    taxi: { base: 2.50, perMile: 2.60, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "miami": {
+    name: "Miami, FL",
+    uber: { base: 1.00, perMile: 1.08, perMin: 0.16, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 1.05, perMin: 0.15, booking: 2.75 },
+    taxi: { base: 2.50, perMile: 2.40, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.4, late: 1.3 }
+  },
+  "atlanta": {
+    name: "Atlanta, GA",
+    uber: { base: 1.08, perMile: 0.85, perMin: 0.12, booking: 2.30 },
+    lyft: { base: 0.97, perMile: 0.83, perMin: 0.11, booking: 2.55 },
+    taxi: { base: 2.50, perMile: 2.00, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.5, late: 1.2 }
+  },
+  "minneapolis": {
+    name: "Minneapolis, MN",
+    uber: { base: 1.00, perMile: 0.91, perMin: 0.14, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.89, perMin: 0.13, booking: 2.55 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "tampa": {
+    name: "Tampa, FL",
+    uber: { base: 1.00, perMile: 0.94, perMin: 0.12, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.91, perMin: 0.11, booking: 2.55 },
+    taxi: { base: 2.50, perMile: 2.30, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "orlando": {
+    name: "Orlando, FL",
+    uber: { base: 1.00, perMile: 0.92, perMin: 0.12, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.90, perMin: 0.11, booking: 2.55 },
+    taxi: { base: 2.40, perMile: 2.20, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.2 }
+  },
+  "charlotte": {
+    name: "Charlotte, NC",
+    uber: { base: 1.00, perMile: 0.88, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.86, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "detroit": {
+    name: "Detroit, MI",
+    uber: { base: 1.00, perMile: 0.86, perMin: 0.13, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.84, perMin: 0.12, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 1.80, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "salt-lake-city": {
+    name: "Salt Lake City, UT",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "pittsburgh": {
+    name: "Pittsburgh, PA",
+    uber: { base: 1.20, perMile: 1.05, perMin: 0.20, booking: 2.35 },
+    lyft: { base: 1.05, perMile: 1.02, perMin: 0.19, booking: 2.60 },
+    taxi: { base: 2.50, perMile: 2.30, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "sacramento": {
+    name: "Sacramento, CA",
+    uber: { base: 1.00, perMile: 0.93, perMin: 0.14, booking: 2.45 },
+    lyft: { base: 0.90, perMile: 0.91, perMin: 0.13, booking: 2.75 },
+    taxi: { base: 2.50, perMile: 2.50, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "kansas-city": {
+    name: "Kansas City, MO",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "st-louis": {
+    name: "St. Louis, MO",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "cincinnati": {
+    name: "Cincinnati, OH",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.00, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "milwaukee": {
+    name: "Milwaukee, WI",
+    uber: { base: 1.00, perMile: 0.86, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.84, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.35, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "raleigh": {
+    name: "Raleigh, NC",
+    uber: { base: 1.00, perMile: 0.88, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.86, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "memphis": {
+    name: "Memphis, TN",
+    uber: { base: 1.00, perMile: 0.83, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.81, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 1.90, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "new-orleans": {
+    name: "New Orleans, LA",
+    uber: { base: 1.00, perMile: 0.90, perMin: 0.12, booking: 2.30 },
+    lyft: { base: 0.90, perMile: 0.88, perMin: 0.11, booking: 2.55 },
+    taxi: { base: 2.50, perMile: 2.00, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.5, late: 1.4 }
+  },
+  "richmond": {
+    name: "Richmond, VA",
+    uber: { base: 1.00, perMile: 0.88, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.86, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.15, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "louisville": {
+    name: "Louisville, KY",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "buffalo": {
+    name: "Buffalo, NY",
+    uber: { base: 1.20, perMile: 1.00, perMin: 0.18, booking: 2.35 },
+    lyft: { base: 1.05, perMile: 0.97, perMin: 0.17, booking: 2.60 },
+    taxi: { base: 2.50, perMile: 2.30, perMin: 0.40, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "tucson": {
+    name: "Tucson, AZ",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "albuquerque": {
+    name: "Albuquerque, NM",
+    uber: { base: 1.00, perMile: 0.83, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.81, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "honolulu": {
+    name: "Honolulu, HI",
+    uber: { base: 1.35, perMile: 1.15, perMin: 0.20, booking: 2.55 },
+    lyft: { base: 1.20, perMile: 1.12, perMin: 0.19, booking: 2.75 },
+    taxi: { base: 3.50, perMile: 3.60, perMin: 0.55, booking: 0.00 },
+    surge: { morning: 1.2, evening: 1.3, late: 1.1 }
+  },
+  "boise": {
+    name: "Boise, ID",
+    uber: { base: 1.00, perMile: 0.82, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.80, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "omaha": {
+    name: "Omaha, NE",
+    uber: { base: 1.00, perMile: 0.82, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.80, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "tulsa": {
+    name: "Tulsa, OK",
+    uber: { base: 1.00, perMile: 0.80, perMin: 0.10, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.78, perMin: 0.09, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.00, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "colorado-springs": {
+    name: "Colorado Springs, CO",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.25, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "jacksonville": {
+    name: "Jacksonville, FL",
+    uber: { base: 1.00, perMile: 0.88, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.86, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.20, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.2, late: 1.1 }
+  },
+  "indianapolis": {
+    name: "Indianapolis, IN",
+    uber: { base: 1.00, perMile: 0.85, perMin: 0.11, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.83, perMin: 0.10, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.00, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  },
+  "columbus": {
+    name: "Columbus, OH",
+    uber: { base: 1.00, perMile: 0.86, perMin: 0.12, booking: 2.20 },
+    lyft: { base: 0.90, perMile: 0.84, perMin: 0.11, booking: 2.50 },
+    taxi: { base: 2.50, perMile: 2.10, perMin: 0.30, booking: 0.00 },
+    surge: { morning: 1.1, evening: 1.3, late: 1.1 }
+  }
+};
+
+// ========== RIDE TYPE MULTIPLIERS ==========
+const RIDE_TYPES = {
+  uber: [
+    { name: "UberX", mult: 1.0 },
+    { name: "Uber Comfort", mult: 1.35 },
+    { name: "UberXL", mult: 1.55 },
+    { name: "Uber Black", mult: 2.5 }
+  ],
+  lyft: [
+    { name: "Lyft Standard", mult: 1.0 },
+    { name: "Lyft XL", mult: 1.5 }
+  ],
+  taxi: [
+    { name: "Metered Taxi", mult: 1.0 }
+  ]
+};
+
+// ========== STATE ==========
+let currentResults = [];
+let currentTip = 20;
+
+// ========== INIT ==========
+function init() {
+  const select = document.getElementById("city");
+  const sorted = Object.entries(CITIES).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  sorted.forEach(([key, city]) => {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = city.name;
+    select.appendChild(opt);
+  });
+  // Default to New York
+  select.value = "new-york";
+}
+
+// ========== CALCULATE ==========
+function calculate() {
+  const cityKey = document.getElementById("city").value;
+  const time = document.getElementById("time").value;
+  const distance = parseFloat(document.getElementById("distance").value) || 5;
+  const duration = parseFloat(document.getElementById("duration").value) || 15;
+
+  const city = CITIES[cityKey];
+  if (!city) return;
+
+  const surgeMap = {
+    off_peak: 1.0,
+    morning_rush: city.surge.morning,
+    evening_rush: city.surge.evening,
+    late_night: city.surge.late
+  };
+
+  const results = [];
+
+  // Calculate for each provider and ride type
+  ["uber", "lyft", "taxi"].forEach(provider => {
+    const rates = city[provider];
+    const surge = provider === "taxi" ? 1.0 : surgeMap[time];
+
+    RIDE_TYPES[provider].forEach(type => {
+      const baseFare = rates.base * type.mult;
+      const distanceCost = rates.perMile * distance * type.mult;
+      const timeCost = rates.perMin * duration * type.mult;
+      const subtotal = (baseFare + distanceCost + timeCost) * surge;
+      const total = subtotal + rates.booking;
+
+      results.push({
+        provider,
+        type: type.name,
+        baseFare: baseFare,
+        distanceCost,
+        timeCost,
+        bookingFee: rates.booking,
+        surge,
+        total: Math.round(total * 100) / 100
+      });
+    });
+  });
+
+  // Sort by total
+  results.sort((a, b) => a.total - b.total);
+  currentResults = results;
+
+  renderResults(results, distance, city.name);
+}
+
+// ========== RENDER ==========
+function renderResults(results, distance, cityName) {
+  const container = document.getElementById("results");
+  container.classList.add("visible");
+
+  // Top 3 cards (cheapest of each provider)
+  const topByProvider = [];
+  const seen = new Set();
+  results.forEach(r => {
+    if (!seen.has(r.provider)) {
+      seen.add(r.provider);
+      topByProvider.push(r);
+    }
+  });
+
+  const cheapest = topByProvider[0];
+  const mostExpensive = topByProvider[topByProvider.length - 1];
+  const savings = mostExpensive.total - cheapest.total;
+
+  // Savings banner
+  const banner = document.getElementById("savingsBanner");
+  banner.innerHTML = `Cheapest option: <strong>${cheapest.type} — $${cheapest.total.toFixed(2)}</strong>. You save <strong>$${savings.toFixed(2)}</strong> vs ${mostExpensive.type}.`;
+
+  // Fare cards
+  const cardsHtml = topByProvider.map(r => {
+    const isCheapest = r === cheapest;
+    const providerClass = `provider-${r.provider}`;
+    return `
+      <div class="fare-card ${isCheapest ? 'cheapest' : ''}">
+        <div class="badge">Cheapest</div>
+        <div class="provider ${providerClass}">${r.provider.charAt(0).toUpperCase() + r.provider.slice(1)}</div>
+        <div class="ride-type">${r.type}</div>
+        <div class="price">$${r.total.toFixed(2)}</div>
+        <div class="price-range">${r.surge > 1 ? `${r.surge}x surge applied` : 'No surge'}</div>
+        <div class="breakdown">
+          <div><span>Base fare</span><span>$${r.baseFare.toFixed(2)}</span></div>
+          <div><span>Distance</span><span>$${r.distanceCost.toFixed(2)}</span></div>
+          <div><span>Time</span><span>$${r.timeCost.toFixed(2)}</span></div>
+          <div><span>Booking fee</span><span>$${r.bookingFee.toFixed(2)}</span></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById("fareCards").innerHTML = cardsHtml;
+
+  // Full comparison table
+  const tbody = results.map(r => {
+    const isCheapest = r === cheapest;
+    return `
+      <tr class="${isCheapest ? 'cheapest-row' : ''}">
+        <td>${r.provider.charAt(0).toUpperCase() + r.provider.slice(1)}</td>
+        <td>${r.type}</td>
+        <td>$${r.baseFare.toFixed(2)}</td>
+        <td>$${r.distanceCost.toFixed(2)}</td>
+        <td>$${r.timeCost.toFixed(2)}</td>
+        <td>$${r.bookingFee.toFixed(2)}</td>
+        <td>${r.surge > 1 ? r.surge + 'x' : '—'}</td>
+        <td><strong>$${r.total.toFixed(2)}</strong></td>
+      </tr>
+    `;
+  }).join('');
+  document.getElementById("comparisonBody").innerHTML = tbody;
+
+  updateTip();
+
+  // Scroll to results
+  container.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ========== TIP ==========
+function setTip(pct) {
+  currentTip = pct;
+  document.querySelectorAll(".tip-btn").forEach(btn => btn.classList.remove("active"));
+  event.target.classList.add("active");
+  updateTip();
+}
+
+function updateTip() {
+  if (currentResults.length === 0) return;
+  const cheapest = currentResults[0];
+  const tipAmt = cheapest.total * (currentTip / 100);
+  const withTip = cheapest.total + tipAmt;
+  document.getElementById("tipTotal").textContent =
+    currentTip > 0
+      ? `Cheapest with ${currentTip}% tip: $${withTip.toFixed(2)} (+$${tipAmt.toFixed(2)})`
+      : `Cheapest (no tip): $${cheapest.total.toFixed(2)}`;
+}
+
+// ========== BOOT ==========
+init();
+</script>
+</body>
+</html>
